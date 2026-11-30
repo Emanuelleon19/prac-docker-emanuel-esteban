@@ -6,7 +6,7 @@ if [ ! -f .env ]; then
   secreto="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
   sed "s/REEMPLAZAR_POR_SECRETO/$secreto/g" .env.example > .env
   chmod 600 .env
-  printf 'Configuración local creada en .env (no se sube a Git).\n'
+  printf 'Configuración local creada en .env.\n'
 fi
 
 docker compose up --build --wait
