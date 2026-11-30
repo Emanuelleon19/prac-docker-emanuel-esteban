@@ -10,10 +10,17 @@ RUN groupadd --system app && useradd --system --gid app --home-dir /app app
 COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
 
+COPY src/proto/__init__.py ./src/proto/__init__.py
+COPY src/proto/billing.proto ./src/proto/billing.proto
+RUN python -m grpc_tools.protoc -I . --python_out=. --grpc_python_out=. src/proto/billing.proto
+
 COPY src ./src
 
 USER app
 
 EXPOSE 50051
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=8s --retries=3 \
+    CMD python -c "import os, grpc; grpc.channel_ready_future(grpc.insecure_channel('127.0.0.1:'+os.getenv('BILLING_PORT','50051'))).result(timeout=2)"
 
 CMD ["python", "-m", "src.billing_server"]

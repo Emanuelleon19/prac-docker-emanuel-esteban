@@ -1,12 +1,78 @@
-# Sistema de pedidos
+# CampusBite — Sistema de pedidos distribuido
 
-API REST de pedidos construida con FastAPI y conectada a un servicio de caja
-mediante gRPC. Cuando se configura `DATABASE_URL`, los pedidos y sus claves de
-idempotencia se guardan en PostgreSQL; sin esa variable, la API usa memoria para
-ejecución local. Las ventas y los comprobantes de caja se guardan en memoria. La
-API evita pedidos duplicados mediante `X-Idempotency-Key` y caja evita cobros
-repetidos mediante el ID del pedido. Los pagos son simulados y los comprobantes
-son internos a la práctica.
+Proyecto académico con REST, gRPC, Sockets TCP y WebSockets. Los pedidos y las claves de idempotencia se guardan en PostgreSQL; caja y cocina conservan estado interno temporal en memoria.
+
+## Despliegue completo con Docker Compose
+
+**Requisitos:** Docker Desktop en funcionamiento y Docker Compose V2. No es necesario instalar Python, generar archivos gRPC ni abrir terminales para cada servicio en la máquina anfitriona.
+
+Desde una copia limpia del repositorio, ejecuta **un solo comando**.
+
+**Windows (PowerShell):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
+```
+
+**Linux o macOS:**
+
+```bash
+./iniciar.sh
+```
+
+El iniciador crea `.env` a partir de `.env.example` cuando no existe, genera una contraseña aleatoria para PostgreSQL, y ejecuta `docker compose up --build --wait`. No se guardan credenciales reales en Git.
+
+Abre <http://localhost:8080/docs> para Swagger y utiliza `ws://localhost:8080/ws/orders/{order_id}` para las notificaciones. Si se cambia `PROXY_PORT` en `.env`, actualiza el puerto de estas direcciones.
+
+| Servicio | Imagen / Dockerfile | Réplicas | Acceso |
+| --- | --- | --- | --- |
+| Proxy Nginx | `Dockerfile.proxy` | 1 | Único puerto publicado: `PROXY_PORT` (8080 por defecto) |
+| API REST | `Dockerfile.api` | `API_REPLICAS` (2 por defecto) | Solo redes Docker, puerto interno `API_PORT` |
+| Caja gRPC | `Dockerfile.billing` | 1 | Solo red `interna` |
+| Cocina TCP | `Dockerfile.kitchen` | 1 | Solo red `interna` |
+| PostgreSQL | `postgres:16.6-alpine3.20` | 1 | Solo red `interna`, volumen `pedidos_postgres` |
+
+La red `frontal` conecta proxy con API; la red `interna` conecta API, PostgreSQL, caja y cocina. Nginx admite HTTP y WebSockets y reparte solicitudes entre las réplicas REST. Los pedidos persistentes se comparten por `DATABASE_URL`, configurado por Compose.
+
+### Administración
+
+```powershell
+docker compose ps
+docker compose logs -f
+docker compose down
+```
+
+`docker compose down` conserva el volumen de pedidos. Para iniciar otra vez, usa el mismo comando de arranque. **No ejecutes `docker compose down -v` si quieres conservar los pedidos.**
+
+Para cambiar el puerto de acceso o las réplicas, edita solo tu `.env` local, por ejemplo `PROXY_PORT=8081` o `API_REPLICAS=3`, y vuelve a ejecutar el comando de inicio. La contraseña y los demás parámetros se mantienen fuera de Git.
+
+### Prueba rápida
+
+Con todo ejecutándose:
+
+```powershell
+.\scripts\probar_flujo.ps1
+```
+
+Este script crea un pedido, lo consulta y verifica idempotencia. Para marcarlo listo desde PowerShell:
+
+```powershell
+.\scripts\probar_flujo.ps1 -MarcarListo
+```
+
+En Swagger, `POST /orders/{order_id}/ready` cambia el estado mediante TCP y la API envía la notificación por WebSockets. Para demostración manual y capturas, consulta [Pruebas de despliegue](docs/pruebas-despliegue.md).
+
+### Decisiones de despliegue
+
+- [ADR-006: PostgreSQL y volumen persistente](docs/adr-006-persistencia-pedidos.md)
+- [ADR-007: exposición y redes](docs/adr-007-redes-y-exposicion.md)
+- [ADR-008: escalabilidad y estado](docs/adr-008-escalabilidad-y-estado.md)
+- [Diagrama de contenedores](docs/despliegue-api-db.md)
+- [Bitácora técnica de Dockerización](docs/bitacora-ia-docker-esteban.md)
+
+---
+
+## Ejecución local sin Docker (práctica anterior)
 
 ## Requisitos
 

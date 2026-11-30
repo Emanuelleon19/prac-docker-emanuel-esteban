@@ -1,0 +1,92 @@
+name: campusbite
+
+services:
+  db:
+    image: postgres:16.6-alpine3.20
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campusbite}
+      POSTGRES_USER: ${POSTGRES_USER:-campusbite}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta iniciar.ps1 o iniciar.sh para crear el archivo .env}
+    command: ["postgres", "-p", "${POSTGRES_PORT:-5432}"]
+    volumes:
+      - pedidos_postgres:/var/lib/postgresql/data
+    networks:
+      - interna
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -p ${POSTGRES_PORT:-5432}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  billing:
+    build:
+      context: .
+      dockerfile: Dockerfile.billing
+    restart: unless-stopped
+    environment:
+      BILLING_HOST: 0.0.0.0
+      BILLING_PORT: ${BILLING_PORT:-50051}
+    networks:
+      - interna
+
+  kitchen:
+    build:
+      context: .
+      dockerfile: Dockerfile.kitchen
+    restart: unless-stopped
+    environment:
+      KITCHEN_BIND_HOST: 0.0.0.0
+      KITCHEN_PORT: ${KITCHEN_PORT:-50052}
+    networks:
+      - interna
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    deploy:
+      replicas: ${API_REPLICAS:-2}
+    environment:
+      API_PORT: ${API_PORT:-8000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-campusbite}:${POSTGRES_PASSWORD:?Ejecuta iniciar.ps1 o iniciar.sh}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-campusbite}
+      BILLING_ADDRESS: billing:${BILLING_PORT:-50051}
+      KITCHEN_HOST: kitchen
+      KITCHEN_PORT: ${KITCHEN_PORT:-50052}
+    depends_on:
+      db:
+        condition: service_healthy
+      billing:
+        condition: service_healthy
+      kitchen:
+        condition: service_healthy
+    networks:
+      - frontal
+      - interna
+
+  proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+    restart: unless-stopped
+    environment:
+      API_PORT: ${API_PORT:-8000}
+    ports:
+      - "${PROXY_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontal
+
+networks:
+  frontal:
+    driver: bridge
+  interna:
+    driver: bridge
+    internal: true
+
+volumes:
+  pedidos_postgres:

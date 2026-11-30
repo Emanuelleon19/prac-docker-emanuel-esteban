@@ -72,7 +72,8 @@ class BillingTests(unittest.TestCase):
         self.assertEqual(self.summary().sales_count, 0)
 
     def test_orders_use_grpc_and_become_paid(self):
-        orders = OrdersService()
+        with patch.dict("os.environ", {"DATABASE_URL": ""}):
+            orders = OrdersService()
         data = OrderCreate(product="Cafe", quantity=2, unit_price="3.50")
 
         with patch.object(main, "orders_service", orders), \
@@ -87,7 +88,8 @@ class BillingTests(unittest.TestCase):
             self.assertEqual(self.summary().sales_count, 1)
 
     def test_unavailable_billing_keeps_order_pending_and_allows_retry(self):
-        orders = OrdersService()
+        with patch.dict("os.environ", {"DATABASE_URL": ""}):
+            orders = OrdersService()
         data = OrderCreate(product="Cafe", quantity=2, unit_price="3.50")
         self.server.stop(0).wait()
         with patch.object(main, "orders_service", orders), \
