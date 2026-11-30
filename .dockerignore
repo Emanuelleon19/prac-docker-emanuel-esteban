@@ -6,3 +6,9 @@ __pycache__
 output
 tmp
 tests
+.env.*
+!.env.example
+.gitignore
+*.zip
+*.patch
+docs
