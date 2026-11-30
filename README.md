@@ -143,6 +143,8 @@ with grpc.insecure_channel("127.0.0.1:50051") as channel:
 
 ## Documentación
 
+- [ADR de persistencia de pedidos](docs/adr-006-persistencia-pedidos.md)
+- [Diagrama de despliegue de pedidos y base](docs/despliegue-api-db.md)
 - [Escenarios de calidad priorizados](docs/escenarios-calidad.md)
 - [ADR de REST](docs/adr-001-rest.md)
 - [ADR de gRPC](docs/adr-002-grpc.md)
