@@ -38,6 +38,3 @@ Se mantiene una sola instancia de **caja gRPC**, porque las ventas y comprobante
 - **Notificación asíncrona:** la conexión WebSocket recibe `order_ready`, incluso si el cambio se realizó desde otra réplica, una vez comprobado PostgreSQL.
 - **Disponibilidad:** una API replicada puede seguir respondiendo si la otra falla, sujeto al estado del proxy y sus dependencias.
 
-## Verificación
-
-Registrar los casos de `docs/pruebas-despliegue.md`. Las pruebas del escenario de dos réplicas sin BD y con BD ya registradas en ADR-006 corresponden a una ejecución anterior; no sustituyen la nueva prueba del stack completo.

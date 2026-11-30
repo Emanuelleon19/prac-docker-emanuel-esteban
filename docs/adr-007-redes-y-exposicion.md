@@ -38,6 +38,3 @@ El archivo `.env` local contiene la contraseña y no se sube a Git. Los scripts 
 - **Robustez:** cocina atiende mensajes TCP solo desde la red interna.
 - **Aislamiento:** desde el anfitrión únicamente debe estar publicado `PROXY_PORT`; intentar usar los puertos de caja, cocina o PostgreSQL debe fallar.
 
-## Verificación
-
-Seguir `docs/pruebas-despliegue.md` para registrar `docker compose ps`, acceso a `/docs`, prueba WebSocket y aislamiento de puertos. Anotar capturas y resultados reales después de ejecutarlas.
