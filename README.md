@@ -1,10 +1,12 @@
 # Sistema de pedidos
 
 API REST de pedidos construida con FastAPI y conectada a un servicio de caja
-mediante gRPC. Los pedidos y las ventas se almacenan en memoria. La API evita
-pedidos duplicados mediante `X-Idempotency-Key` y caja evita cobros repetidos
-mediante el ID del pedido. Los pagos son simulados y los comprobantes son internos
-a la práctica.
+mediante gRPC. Cuando se configura `DATABASE_URL`, los pedidos y sus claves de
+idempotencia se guardan en PostgreSQL; sin esa variable, la API usa memoria para
+ejecución local. Las ventas y los comprobantes de caja se guardan en memoria. La
+API evita pedidos duplicados mediante `X-Idempotency-Key` y caja evita cobros
+repetidos mediante el ID del pedido. Los pagos son simulados y los comprobantes
+son internos a la práctica.
 
 ## Requisitos
 
@@ -98,9 +100,10 @@ curl.exe -i -X POST "http://127.0.0.1:8000/orders/" `
 
 Repite el comando exactamente para comprobar que la respuesta conserva el
 mismo `id`. Si se reutiliza una clave con un cuerpo diferente, la API responde
-`409 Conflict`. Si falta la clave, FastAPI rechaza la petición. Las claves y los
-pedidos viven en memoria, por lo que se reinician al detener REST. Las ventas y
-los comprobantes también se pierden al detener caja.
+`409 Conflict`. Si falta la clave, FastAPI rechaza la petición. Con
+`DATABASE_URL` configurada, PostgreSQL conserva los pedidos y las claves al
+reiniciar la API. Sin esa variable se guardan en memoria. Las ventas y los
+comprobantes se pierden al detener caja.
 
 ## Pruebas de caja y gRPC
 
@@ -158,7 +161,7 @@ C4Context
     title Sistema de pedidos — Contexto
 
     Person(cliente, "Cliente", "Crea pedidos, consulta su estado y actualiza su avance.")
-    System(sistema, "Sistema de pedidos", "API REST en FastAPI; mantiene pedidos e idempotencia en memoria.")
+    System(sistema, "Sistema de pedidos", "API REST en FastAPI; persiste pedidos e idempotencia en PostgreSQL cuando se configura DATABASE_URL.")
 
     Rel(cliente, sistema, "Gestiona pedidos", "HTTPS/JSON")
 ```
@@ -204,9 +207,10 @@ El mismo endpoint permite resubir un pedido `PREPARING` si cocina se reinició.
 Un reintento con el mismo ID no genera un segundo pedido en cocina; un ID
 reutilizado con otro producto o cantidad es rechazado.
 
-> Limitaciones: los datos se almacenan en memoria y se pierden al reiniciar;
-> el cambio manual mediante `PATCH /orders/{id}/status` puede omitir la cocina.
-> Para la demostración del flujo completo, utiliza `POST /orders/{id}/ready`.
+> Limitaciones: ventas, comprobantes, pedidos internos de cocina y
+> notificaciones se mantienen en memoria; el cambio manual mediante
+> `PATCH /orders/{id}/status` puede omitir la cocina. Para la demostración del
+> flujo completo, utiliza `POST /orders/{id}/ready`.
 
 ### Pruebas TCP
 
