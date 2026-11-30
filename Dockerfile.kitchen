@@ -1,0 +1,20 @@
+FROM python:3.11.11-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN groupadd --system app && useradd --system --gid app --home-dir /app app
+
+COPY src/__init__.py ./src/__init__.py
+COPY src/kitchen_server.py ./src/kitchen_server.py
+
+USER app
+
+EXPOSE 50052
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+    CMD python -c "import os, socket; s=socket.create_connection(('127.0.0.1', int(os.getenv('KITCHEN_PORT','50052'))), timeout=2); s.close()"
+
+CMD ["python", "-m", "src.kitchen_server"]

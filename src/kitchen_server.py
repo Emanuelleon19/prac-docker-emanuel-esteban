@@ -5,12 +5,13 @@ Los datos estan en memoria.
 """
 
 import json
+import os
 import re
 import socketserver
 from threading import Lock
 
-HOST = "127.0.0.1"
-PORT = 50052
+HOST = os.getenv("KITCHEN_BIND_HOST", "127.0.0.1")
+PORT = int(os.getenv("KITCHEN_PORT", "50052"))
 MAX_MESSAGE = 4096
 ORDER_ID_PATTERN = re.compile(r"^[A-Za-z0-9]{8}$")
 
