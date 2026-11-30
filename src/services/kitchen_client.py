@@ -2,6 +2,7 @@
 """
 
 import json
+import os
 import socket
 
 MAX_MESSAGE = 4096
@@ -24,7 +25,11 @@ class KitchenRejectedError(Exception):
 
 
 class KitchenClient:
-    def __init__(self, address=("127.0.0.1", 50052), timeout=2.0):
+    def __init__(self, address=None, timeout=2.0):
+        if address is None:
+            host = os.getenv("KITCHEN_HOST", "127.0.0.1")
+            port = int(os.getenv("KITCHEN_PORT", "50052"))
+            address = (host, port)
         self.address = address
         self.timeout = timeout
 

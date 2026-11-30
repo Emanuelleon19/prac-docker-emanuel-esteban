@@ -1,11 +1,13 @@
+import os
+
 import grpc
 
 from src.proto import billing_pb2, billing_pb2_grpc
 
 
 class BillingClient:
-    def __init__(self, address="127.0.0.1:50051", timeout=2):
-        self.address = address
+    def __init__(self, address=None, timeout=2):
+        self.address = address or os.getenv("BILLING_ADDRESS", "127.0.0.1:50051")
         self.timeout = timeout
 
     def process_payment(self, order_id: str, total: str):
