@@ -65,17 +65,17 @@ class OrdersService:
                 if previous["request_hash"].strip() != fingerprint:
                     raise IdempotencyConflictError
                 return self._from_row(previous)
-            try:
-                row = connection.execute(
-                    """INSERT INTO orders
-                    (id, product, quantity, unit_price, total, status,
-                     idempotency_key, request_hash)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    RETURNING *""",
-                    (order.id, order.product, order.quantity, order.unit_price,
-                     order.total, order.status.value, idempotency_key, fingerprint),
-                ).fetchone()
-            except psycopg.errors.UniqueViolation:
+            row = connection.execute(
+                """INSERT INTO orders
+                (id, product, quantity, unit_price, total, status,
+                 idempotency_key, request_hash)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (idempotency_key) DO NOTHING
+                RETURNING *""",
+                (order.id, order.product, order.quantity, order.unit_price,
+                 order.total, order.status.value, idempotency_key, fingerprint),
+            ).fetchone()
+            if row is None:
                 row = connection.execute(
                     "SELECT * FROM orders WHERE idempotency_key = %s",
                     (idempotency_key,),
