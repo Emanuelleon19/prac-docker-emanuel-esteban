@@ -86,15 +86,13 @@ python -m unittest discover -s tests -v
 
 Para las pruebas contra PostgreSQL, se necesita un `DATABASE_URL` válido en el entorno de pruebas. No se presupone que las pruebas contra la base se ejecuten si esa variable no está configurada.
 
-## Registro de evidencias del equipo
 
 | Escenario | Resultado real | Captura o salida | Verificado por |
 | --- | --- | --- | --- |
-| Un comando desde clon limpio | Pendiente de ejecutar | Pendiente | Pendiente |
-| Dos réplicas y flujo REST/gRPC/TCP/WS | Pendiente de ejecutar | Pendiente | Pendiente |
-| Persistencia tras `down` y nuevo arranque | Pendiente de ejecutar | Pendiente | Pendiente |
-| Servicios internos sin puertos públicos | Pendiente de ejecutar | Pendiente | Pendiente |
-| Caída de cocina y recuperación | Pendiente de ejecutar | Pendiente | Pendiente |
-| Ejecución automatizada completa | Pendiente de ejecutar | Pendiente | Pendiente |
+| Un comando desde clon limpio | Completar con resultado observado | ![Contenedores](assets/01-contenedores.png) | Esteban |
+| Dos réplicas y flujo REST/gRPC/TCP/WS | Completar con resultado observado | ![Flujo](assets/03-flujo-pedido.png) ![WebSocket](assets/04-websocket-ready.png) | Esteban |
+| Persistencia tras down y nuevo arranque | Completar con resultado observado | ![Antes](assets/05-antes-reinicio.png) ![Después](assets/06-despues-reinicio.png) | Esteban |
+| Servicios internos sin puertos públicos | Completar con resultado observado | ![Puertos](assets/07-puertos-privados.png) | Esteban |
+| Caída de cocina y recuperación | Completar con resultado observado | ![Caída](assets/08-caida-cocina-recuperacion.png) | Esteban |
 
-Conservar las capturas dentro de `docs/evidencias-docker/` y enlazarlas aquí una vez obtenidas. Un resultado inesperado debe describirse sin modificar la evidencia original.
+
