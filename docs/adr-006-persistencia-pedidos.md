@@ -62,6 +62,9 @@ Docker.
 
 Prueba manual en Docker, 2026-11-30:
 
+- Con dos réplicas sin `DATABASE_URL`, el pedido creado en una quedó en estado
+  `PENDING` en esa réplica y la otra respondió `404` al consultarlo. Esto
+  confirma que la memoria de proceso no se comparte.
 - Dos contenedores API (`campusbite-api` y `campusbite-api-2`) se conectaron a
   la misma base PostgreSQL mediante el volumen `campusbite-db-data`.
 - Se envió el mismo pedido con la misma clave de idempotencia a ambas réplicas.
