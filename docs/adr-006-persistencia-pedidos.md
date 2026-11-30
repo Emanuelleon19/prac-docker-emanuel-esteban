@@ -57,3 +57,19 @@ Crear un pedido, detener y recrear el stack conservando el volumen, y consultar
 el mismo ID. Repetir una clave en ambas réplicas y comprobar que se obtiene el
 mismo pedido. Registrar los resultados después de ejecutar estas pruebas en
 Docker.
+
+## Evidencia registrada
+
+Prueba manual en Docker, 2026-11-30:
+
+- Dos contenedores API (`campusbite-api` y `campusbite-api-2`) se conectaron a
+  la misma base PostgreSQL mediante el volumen `campusbite-db-data`.
+- Se envió el mismo pedido con la misma clave de idempotencia a ambas réplicas.
+  Las dos devolvieron el ID `Avd3MCpe` y PostgreSQL conservó una sola fila para
+  esa clave.
+- Se eliminaron y recrearon los contenedores de API y PostgreSQL conservando el
+  volumen. Después, `GET /orders/Avd3MCpe` devolvió el pedido con estado
+  `PENDING`; la base seguía teniendo una sola fila para la clave.
+- Los `POST` devolvieron `503` porque caja gRPC no estaba levantada. Esta prueba
+  valida persistencia e idempotencia entre réplicas; no valida el flujo de pago
+  ni la integración completa con caja y cocina.
