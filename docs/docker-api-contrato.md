@@ -15,9 +15,13 @@ integrarla en Docker Compose.
 - `KITCHEN_HOST` y `KITCHEN_PORT`: host y puerto TCP de cocina. En Compose usar
   el nombre del servicio y el puerto interno de cocina.
 
+Los valores de ejemplo están en `.env.example`. Compose debe interpolar esos
+valores y el equipo debe proporcionar una contraseña propia en `.env`, que no
+se versiona.
+
 La API crea la tabla `orders` al inicializarse. El servicio de base de datos
-debe estar saludable antes de iniciar las réplicas REST. La ruta `/health`
-puede usarse como healthcheck HTTP de la API.
+debe estar saludable antes de iniciar las réplicas REST. La ruta `/health` se
+usa como healthcheck HTTP de la API.
 
 ## Caja gRPC
 
