@@ -13,6 +13,13 @@ medidas son criterios esperados; no representan tiempos medidos en las pruebas.
 | 5 | Continuidad ante desconexión | El estudiante cierra WebSockets durante la preparación y vuelve después. | REST y cocina activos; suscripción al pedido. | Permitir completar cocina sin el cliente y devolver `order_status` con `READY` al reconectar al mismo ID. | [Prueba WebSockets, caso 2](prueba-websockets.md). |
 | 6 | Notificación asíncrona | El operador marca listo un pedido con un estudiante conectado. | Servicios activos; evento local y WebSockets. | Enviar `order_ready` con el ID y `READY` mediante la conexión abierta, sin otra consulta del cliente. | [Prueba WebSockets, caso 1](prueba-websockets.md). |
 
-Los servicios mantienen datos en memoria. Estos escenarios no garantizan
-recuperación de datos después de reiniciar los procesos ni entrega persistente
-de notificaciones.
+En el despliegue Docker, los pedidos y las claves de idempotencia se guardan en PostgreSQL y sobreviven al reinicio si se conserva el volumen. Caja, cocina y las suscripciones WebSocket aún mantienen estado temporal en memoria. La notificación WebSocket entre réplicas REST se recupera mediante consulta al estado compartido.
+
+## Escenarios agregados para la práctica Docker
+
+| Atributo | Estímulo | Medida esperada | Verificación |
+| --- | --- | --- | --- |
+| Persistencia | Eliminar y recrear los contenedores conservando el volumen | GET del ID anterior devuelve el mismo pedido | ADR-006 y pruebas de despliegue |
+| Aislamiento | Intentar contactar caja, cocina o base desde el host | No hay puertos publicados para esos servicios | `docker compose ps` y solicitudes directas |
+| Escalabilidad | Crear/consultar mediante dos réplicas REST | Ambas leen el mismo pedido almacenado en PostgreSQL | ADR-008 y ensayo con dos réplicas |
+| Recuperación | Terminar abruptamente un contenedor API | Docker lo reinicia y el proxy puede volver a enrutar peticiones | Inspeccionar `docker compose ps` y solicitudes REST |
