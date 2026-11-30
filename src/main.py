@@ -2,6 +2,7 @@ import asyncio
 from typing import Annotated
 
 import grpc
+import psycopg
 from fastapi import (
     FastAPI,
     Header,
@@ -23,7 +24,7 @@ app = FastAPI(title="Sistema de pedidos", version="1.0.0")
 orders_service = OrdersService()
 order_notifications = OrderNotifications()
 billing_client = BillingClient()
-kitchen_client = KitchenClient()  # Integracion TCP asistida por IA; ver bitacora.
+kitchen_client = KitchenClient()
 
 def dispatch_to_kitchen(order: Order) -> Order:
     """Despacha pedidos pagados; cocina deduplica por el ID de pedido."""
@@ -52,7 +53,6 @@ def pay_order(order: Order) -> Order:
     if order.status == OrderStatus.PENDING:
         try:
             payment = billing_client.process_payment(order.id, format(order.total, ".2f"))
-        # Manejo de errores gRPC elaborado con asistencia de IA.
         except grpc.RpcError as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -116,7 +116,6 @@ def retry_kitchen_dispatch(order_id: str) -> Order:
     return dispatch_to_kitchen(order)
 
 
-# Integración de notificaciones sugerida con ayuda de IA.
 @app.post("/orders/{order_id}/ready", response_model=Order)
 async def mark_order_ready(order_id: str) -> Order:
     """Accion simulada del personal de cocina al terminar la preparacion."""
@@ -180,7 +179,19 @@ async def watch_order(websocket: WebSocket, order_id: str) -> None:
     tasks: list[asyncio.Task[None]] = []
 
     async def send_ready() -> None:
-        await ready.wait()
+        if getattr(orders_service, "database_url", None):
+            while not ready.is_set():
+                try:
+                    await asyncio.wait_for(ready.wait(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    try:
+                        latest = await run_in_threadpool(orders_service.get_order, order_id)
+                    except psycopg.Error:
+                        continue
+                    if latest is not None and latest.status == OrderStatus.READY:
+                        ready.set()
+        else:
+            await ready.wait()
         await websocket.send_json({
             "type": "order_ready",
             "order_id": order_id,
