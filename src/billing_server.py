@@ -1,4 +1,5 @@
 from concurrent import futures
+import os
 
 import grpc
 
@@ -24,9 +25,11 @@ class BillingServicer(billing_pb2_grpc.BillingServiceServicer):
 def serve():
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=4))
     billing_pb2_grpc.add_BillingServiceServicer_to_server(BillingServicer(), server)
-    server.add_insecure_port("127.0.0.1:50051")
+    host = os.getenv("BILLING_HOST", "0.0.0.0")
+    port = int(os.getenv("BILLING_PORT", "50051"))
+    server.add_insecure_port(f"{host}:{port}")
     server.start()
-    print("Caja gRPC disponible en 127.0.0.1:50051")
+    print(f"Caja gRPC disponible en {host}:{port}")
     try:
         server.wait_for_termination()
     except KeyboardInterrupt:
